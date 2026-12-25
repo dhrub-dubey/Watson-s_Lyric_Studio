@@ -136,5 +136,9 @@ function snapAxis(anchor,blockCenter,displaySize,wasLocked,enabled=true){
   const locked=enabled && Math.abs(distance)<=(wasLocked?15:8);
   return {position:clamp(locked?anchor+50-blockCenter:anchor,3,97),locked};
 }
-const api={snapAxis,clamp,timecode,parseTime,parseSrt,toSrt,activeCues,editTime,changeCueRange,dragCueRange,outputDimensions,recommendedBitrate,wrap,drawLyrics};if(typeof module!=="undefined")module.exports=api;else root.LyricCore=api;
+function groupShift(items,delta,offset=0){
+  const earliest=Math.min(...items.map(c=>c.start+offset));
+  return Math.max(-Math.max(0,earliest),Math.round(delta*1000)/1000)||0;
+}
+const api={groupShift,snapAxis,clamp,timecode,parseTime,parseSrt,toSrt,activeCues,editTime,changeCueRange,dragCueRange,outputDimensions,recommendedBitrate,wrap,drawLyrics};if(typeof module!=="undefined")module.exports=api;else root.LyricCore=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -38,7 +38,7 @@
  function navigate(){
    const editing=location.hash==="#editor";
    document.body.classList.toggle("landing",!editing);
-   if(editing){pause();timeline();render()}else if(!exporting)video.pause();
+   if(editing){pause();timeline();render()}else if(!exporting)pauseProject();
    scrollTo(0,0);
  }
  addEventListener("hashchange",navigate);

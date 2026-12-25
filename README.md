@@ -26,3 +26,11 @@ Large exports use browser memory to buffer the final file, and resource limits c
 ## Tests
 
 `npm test` validates SRT parsing, overlapping/timed cues, offset and export round-trips. `npm run build` checks JavaScript syntax and runs these tests.
+
+## Timeline editing
+
+Use Add music or drop audio files on the timeline. Each recording gets its own waveform, start time, volume and mute control. MP3 and WAV are suitable for testing. Drag a waveform or video horizontally, or enter the start in seconds. Track mute applies to export. The speaker button only silences the preview. The project runs to the end of the last clip or lyric, with a dark canvas outside the video. Remove an overlong guide track before exporting if you don't want its full length.
+
+Drag across the narrow strip above the lyrics, or Alt-drag over clips. Shift-click selects a range. Ctrl/Cmd-click toggles clips. Select all lyrics or Ctrl/Cmd+A selects everything outside text fields. Drag a selected clip to move the group, Escape to cancel a drag. Clear the selection to trim individual edges. Caption timing changes persist in Save SRT.
+
+Audio to lyrics can transcribe a separate recording at its timeline start. Subsequent clip moves are independent, so move the captions as a group to match. Mixing uses decoded audio in browser memory. Use frame-accurate export for precise timing and keep the tab visible during compatibility export.

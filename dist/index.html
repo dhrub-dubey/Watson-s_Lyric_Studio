@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101116"><title>Lyric Studio · Watson’s Lighted Keys</title><meta name="description" content="Private, local-first video lyrics editor. Import SRT and custom fonts, style lyrics, and export your video."><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./home.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101116"><title>Lyric Studio · Watson’s Lighted Keys</title><meta name="description" content="Private, local-first video lyrics editor. Import SRT and custom fonts, style lyrics, and export your video."><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./home.css"><link rel="stylesheet" href="./timeline.css"></head>
 <body class="landing">
 <div id="home">
 <nav class="homeNav">
@@ -48,8 +48,13 @@
 <div class="seek-wrap"><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Seek video"></div></div>
 <div class="timeline panel">
 <div class="section-title timeline-header"><h2>Timeline <span id="timelineLabel">No video</span></h2><div class="zoom-controls"><button id="zoomOut" class="zoom-btn" aria-label="Zoom out timeline" title="Zoom out"><span class="magnifier">−</span></button><input id="zoomRange" type="range" min="0" max="7" step=".25" value="0" aria-label="Timeline zoom"><button id="zoomIn" class="zoom-btn" aria-label="Zoom in timeline" title="Zoom in"><span class="magnifier">+</span></button><output id="zoomValue">1×</output><button id="zoomFit" class="secondary" title="Fit whole timeline">Fit</button></div></div>
-<div class="timeline-grid"><div class="track-labels"><div class="ruler-label">Time</div><div class="track-name">Video</div><div id="lyricTrackLabel" class="track-name">Lyrics</div></div><div id="timelineViewport" class="timeline-viewport" tabindex="0" aria-label="Scrollable timeline"><div id="timelineContent" class="timeline-content"><div id="ruler" class="ruler"></div><div class="track-content" id="videoTrack"><div class="clip" id="videoClip" hidden></div></div><div class="track-content lyric-track" id="lyricTrack"></div><div id="playhead" class="playhead" hidden><span></span></div></div></div></div>
-<div class="help">Pinch your trackpad or Ctrl + scroll to zoom. Drag a lyric to move it, or drag either edge to trim its timing. Click the ruler to seek.</div></div>
+<div class="track-tools">
+<button id="addMusic" class="secondary">＋ Add music</button><input type="file" id="musicFiles" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" multiple hidden>
+<button id="allLyrics" class="secondary">Select all lyrics</button><button id="clearLyrics" class="text-btn">Clear</button><span id="chosenCount" role="status"></span>
+</div>
+<div class="timeline-grid"><div class="track-labels"><div class="ruler-label">Time</div><div class="track-name">Video</div><div id="musicLabels"></div><div id="lyricTrackLabel" class="track-name">Lyrics</div></div><div id="timelineViewport" class="timeline-viewport" tabindex="0" aria-label="Scrollable timeline"><div id="timelineContent" class="timeline-content"><div id="ruler" class="ruler"></div><div class="track-content" id="videoTrack"><div class="clip" id="videoClip" hidden></div></div><div id="musicTracks"></div><div class="track-content lyric-track" id="lyricTrack"></div><div id="playhead" class="playhead" hidden><span></span></div></div></div></div>
+<div class="help">Drag clips to sync. Drag across the strip above the lyrics to select a group, or Shift-click a range. Ctrl/Cmd-click toggles individual lines. Ctrl + scroll to zoom. Drag the edges of a single lyric to trim.</div>
+<div id="mixControls"></div></div>
 <div class="status" id="status" role="status">Ready · only transcription sends audio to the cloud.</div></section>
 <aside class="panel style-panel"><div class="panel-title"><h2>Caption style</h2><button class="text-btn" id="reset">Reset</button></div><div class="style-body">
 <div class="section-title"><h3>Presets</h3><button class="text-btn" id="savePreset">Save preset</button></div><select id="preset" aria-label="Saved presets"><option value="watson">Watson's gold</option><option value="clean">Clean white</option><option value="custom">Custom</option></select><button class="text-btn hidden" id="deletePreset">Delete selected preset</button>
@@ -107,7 +112,7 @@
 <p>Generate timed captions with Whisper Large V3. Review sung words and timings before exporting.</p>
 <label for="track">Audio source · up to 5 minutes</label><select id="track"><option value="video">Current video</option><option value="file">Choose an audio file</option></select>
 <input id="audioFile" type="file" accept="audio/*">
-<p>Generate sends audio only through Supabase to Groq. Existing lyrics will be replaced on success. Save a copy first.</p>
+<p>Generate sends the selected source audio to Groq through Supabase, even if muted. Captions start relative to its timeline position. Existing lyrics will be replaced on success. Save a copy first.</p>
 <div class="plan"><strong>Team beta · ₹0</strong><p id="audioNote" role="status"></p></div>
 <button class="primary full" id="generate">Generate lyrics</button>
 </dialog>
@@ -118,5 +123,5 @@
 <label for="teamPassword">New password · 8 characters minimum</label><input id="teamPassword" type="password" required minlength="8" autocomplete="new-password">
 <p id="acceptNote" role="status"></p><button id="acceptButton" class="primary full">Register and open editor</button>
 </form></dialog>
-<video id="video" playsinline preload="auto" hidden></video><script src="./core.js"></script><script src="./app.js"></script><script src="./vendor/supabase.js"></script><script src="./studio.js"></script>
+<video id="video" playsinline preload="auto" hidden></video><script src="./core.js"></script><script src="./timeline.js"></script><script src="./mix.js"></script><script src="./app.js"></script><script src="./vendor/supabase.js"></script><script src="./studio.js"></script>
 <script src="./home.js"></script></body></html>

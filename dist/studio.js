@@ -206,12 +206,17 @@ $("fontFile").onchange=async e=>{
  }catch(err){status("Font import failed: "+err.message)}
 };
 let busy=false;
-$("track").onchange=()=>$("audioFile").hidden=$("track").value==="video";
+$("track").onchange=()=>$("audioFile").hidden=$("track").value!=="file";
 $("transcribe").onclick=async()=>{
  if(!owner)return show("member");
  if(busy)return;
- $("track").options[0].disabled=!ready;
- $("track").value=ready?"video":"file";
+ pauseProject();
+ const sources=$("track");
+ while(sources.options.length>2)sources.remove(2);
+ sources.options[0].disabled=!ready;
+ sources.options[0].textContent="Current video"+(ready?" · "+fmt(movie.start):"");
+ music.forEach((item,i)=>sources.add(new Option("Audio "+(i+1)+" · "+item.name+" · "+fmt(item.start),"music-"+i)));
+ sources.value=ready?"video":music.length?"music-0":"file";
  $("track").onchange();
  show("audioDialog");
  $("generate").disabled=true;
@@ -238,7 +243,10 @@ async function mono(file){
 $("audioDialog").oncancel=e=>{if(busy)e.preventDefault()};
 $("generate").onclick=async()=>{
  if(busy||!owner||!info?.configured)return;
- const file=$("track").value==="video"?videoFile:$("audioFile").files[0],rev=revision;
+ const source=$("track").value;
+ const track=source.startsWith("music-")?music[Number(source.slice(6))]:null;
+ const file=source==="video"?videoFile:track?track.file:$("audioFile").files[0],rev=revision;
+ const startTime=source==="video"?movie.start:track?.start||0;
  busy=true;
  const controls=$("audioDialog").querySelectorAll("button,input,select");
  controls.forEach(el=>el.disabled=true);
@@ -250,7 +258,7 @@ $("generate").onclick=async()=>{
   const result=await service("transcribe",pcm);
   if(!result.cues?.length)throw Error("No lyrics detected.");
   offset=0;$("offset").value=0;
-  await loadSrt(new File([C.toSrt(result.cues,0)],file.name.replace(/\.[^.]+$/,"")+".srt"));
+  await loadSrt(new File([C.toSrt(result.cues,startTime)],file.name.replace(/\.[^.]+$/,"")+".srt"));
   $("audioDialog").close();
   $("audioFile").value="";
   status("Draft ready · review each line before saving SRT or TXT.");

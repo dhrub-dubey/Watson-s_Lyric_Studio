@@ -32,3 +32,10 @@ assert.deepEqual(C.snapAxis(51.6,51.6,1000,true),{position:51.6,locked:false});
 assert.deepEqual(C.snapAxis(49.3,49.3,1000,true,false),{position:49.3,locked:false});
 assert.deepEqual(C.snapAxis(35,49.5,1000,false),{position:35.5,locked:true});
 console.log("Centre snapping, release distance, bypass and off-centre anchors passed.");
+
+const picked=[{start:1.25,end:2.5},{start:5,end:8}];
+assert.equal(C.groupShift(picked,-4,.5),-1.75);
+assert.equal(C.groupShift(picked,2.3456,0),2.346);
+assert.equal(C.groupShift(picked,-1,-2),0);
+assert.equal(C.groupShift(picked,3,-2),3);
+console.log("Group timing and global offset bounds passed.");
