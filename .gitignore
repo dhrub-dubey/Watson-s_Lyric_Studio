@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Generated and local-only files
+*.zip
+*.log
+coverage/
+.vercel/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+const assert=require("node:assert/strict"),C=require("./dist/core.js");
+const a=C.parseSrt("\uFEFF1\r\n00:00:01,250 --> 00:00:03,500\r\nHello\r\nworld\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\n<i>Second</i>\r\n");
+assert.equal(a.length,2);assert.equal(a[0].start,1.25);assert.equal(a[0].text,"Hello\nworld");assert.equal(a[1].text,"Second");
+assert.equal(C.activeCues(a,1.25).length,1);assert.equal(C.activeCues(a,3.5).length,0);assert.equal(C.activeCues(a,1.25,1).length,0);assert.equal(C.activeCues(a,2.25,1).length,1);
+assert.match(C.toSrt(a,.5),/00:00:01,750 --> 00:00:04,000/);assert.equal(C.parseSrt(C.toSrt(a)).length,2);
+assert.equal(C.parseSrt("1\n00:00:02,000 --> 00:00:01,000\nInvalid").length,0);
+assert.equal(C.parseSrt("1\n00:01:00,000 --> 00:01:02,000\na\n2\n00:01:02,000 --> 00:01:04,000\nb").length,2);
+assert.equal(C.timecode(3661.235),"01:01:01,235");console.log("SRT parser, cue timing, offsets and round-trip tests passed.");
+assert.equal(C.editTime("01:02.345"),62.345);
+assert.equal(C.editTime("00:00:01,005"),1.005);
+assert.equal(C.editTime("2.54"),2.54);
+assert.equal(C.editTime("-00:01.250"),-1.25);
+assert.ok(Number.isNaN(C.editTime("00:62.100")));
+const cue={start:1,end:2,text:"Timed"};
+assert.ok(C.changeCueRange(cue,1.55,3.05,.25));
+assert.deepEqual(cue,{start:1.3,end:2.8,text:"Timed"});
+assert.equal(C.changeCueRange(cue,4,3),false);
+assert.deepEqual(C.dragCueRange(1,2,.25,"move",4),[1.25,2.25]);
+assert.deepEqual(C.dragCueRange(1,2,-3,"move",4),[0,1]);
+assert.deepEqual(C.dragCueRange(1,2,.5,"start",4),[1.5,2]);
+assert.deepEqual(C.dragCueRange(1,2,1,"end",4),[1,3]);
+assert.deepEqual(C.outputDimensions(1920,1080,"1440"),{width:2560,height:1440});
+assert.deepEqual(C.outputDimensions(1080,1920,"1440"),{width:1440,height:2560});
+assert.deepEqual(C.outputDimensions(1920,1080,"original"),{width:1920,height:1080});
+assert.ok(C.recommendedBitrate(2560,1440,60)>C.recommendedBitrate(1920,1080,30));
+console.log("Editable times, clip movement and export sizing tests passed.");
+
+// Lock each axis independently and retain it until the pointer clears the release distance.
+assert.deepEqual(C.snapAxis(49.3,49.3,1000,false),{position:50,locked:true});
+assert.deepEqual(C.snapAxis(51.3,51.3,1000,true),{position:50,locked:true});
+assert.deepEqual(C.snapAxis(51.6,51.6,1000,true),{position:51.6,locked:false});
+assert.deepEqual(C.snapAxis(49.3,49.3,1000,true,false),{position:49.3,locked:false});
+assert.deepEqual(C.snapAxis(35,49.5,1000,false),{position:35.5,locked:true});
+console.log("Centre snapping, release distance, bypass and off-centre anchors passed.");

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101116"><title>Lyric Studio · Watson’s Lighted Keys</title><meta name="description" content="Private, local-first video lyrics editor. Import SRT and custom fonts, style lyrics, and export your video."><link rel="stylesheet" href="./style.css"></head>
+<body>
+<header><div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><h1>Lyric Studio<span> / Watson’s Lighted Keys</span></h1><p>VIDEO CAPTION EDITOR</p></div></div><div class="header-actions"><span class="privacy"><span class="dot"></span> Team beta · ₹0</span><button class="secondary" id="account">Sign in</button><button class="primary" id="export" disabled>Export video <span class="small-icon">↗</span></button></div></header>
+<main>
+<aside class="panel media-panel"><div class="panel-title"><h2>Project media</h2></div><div class="media-content">
+<label class="upload" id="videoDrop" tabindex="0"><span class="upload-icon">＋</span><strong>Import video</strong><small>MP4 · drag and drop</small><input type="file" id="videoFile" accept="video/mp4,video/*" hidden></label>
+<div class="file-info" id="videoInfo" hidden></div>
+<label class="upload" id="srtDrop" tabindex="0"><span class="upload-icon">≡</span><strong>Import lyrics</strong><small>SRT subtitle file</small><input type="file" id="srtFile" accept=".srt,text/plain" hidden></label>
+<button class="secondary full" id="transcribe">Audio to lyrics</button>
+<div class="file-info" id="srtInfo" hidden></div>
+<div class="section-line"></div><div class="section-title"><h3>Lyrics</h3><span id="cueCount" class="count">0 lines</span></div>
+<div class="offset-row"><label for="offset">Sync offset (s)</label><input id="offset" type="number" min="-600" max="600" step=".1" value="0" title="Positive values delay lyrics"></div><div class="help">Positive delays lyrics; negative advances them.</div>
+<div id="cueList" class="cue-list"><div class="empty-list">Import an SRT to see and edit each lyric here.</div></div>
+<div class="studio-row"><button id="saveSrt" class="secondary" disabled>Save SRT</button><button class="secondary" id="saveTxt" disabled>Save TXT</button></div>
+</div></aside>
+<section class="work"><div class="preview-panel panel"><div class="preview-header"><label class="studio-row">Canvas <select id="ratio"><option value="free">Free · Original</option><option>16:9</option><option>9:16</option><option>1:1</option><option>4:5</option></select></label>
+<button id="axes" class="secondary" aria-pressed="false">X/Y guides</button><span id="resolution">Source</span></div><div class="stage" id="stage"><canvas id="canvas" width="1280" height="720" aria-label="Video and lyric preview"></canvas><div class="empty-stage" id="emptyStage"><div class="empty-art"><div class="piano"><i></i><i></i><i></i><i></i><i></i></div></div><h2>Your music, your words.</h2><p>Import a video, then add or generate lyrics.</p><button class="primary" id="startImport">Choose video</button></div></div>
+<div class="transport"><button class="icon-btn" id="back" title="Back 5 seconds" disabled>−5</button><button id="play" class="play" aria-label="Play" disabled>▶</button><button class="icon-btn" id="forward" title="Forward 5 seconds" disabled>+5</button><span class="time" id="time">00:00.000 / 00:00.000</span><div class="spacer"></div><button class="icon-btn" id="mute" title="Mute preview" disabled>♪</button><button class="icon-btn" id="fullscreen" title="Fullscreen preview" disabled>⛶</button></div>
+<div class="seek-wrap"><input id="seek" type="range" min="0" max="1" value="0" step=".01" disabled aria-label="Seek video"></div></div>
+<div class="timeline panel">
+<div class="section-title timeline-header"><h2>Timeline <span id="timelineLabel">No video</span></h2><div class="zoom-controls"><button id="zoomOut" class="zoom-btn" aria-label="Zoom out timeline" title="Zoom out"><span class="magnifier">−</span></button><input id="zoomRange" type="range" min="0" max="7" step=".25" value="0" aria-label="Timeline zoom"><button id="zoomIn" class="zoom-btn" aria-label="Zoom in timeline" title="Zoom in"><span class="magnifier">+</span></button><output id="zoomValue">1×</output><button id="zoomFit" class="secondary" title="Fit whole timeline">Fit</button></div></div>
+<div class="timeline-grid"><div class="track-labels"><div class="ruler-label">Time</div><div class="track-name">Video</div><div id="lyricTrackLabel" class="track-name">Lyrics</div></div><div id="timelineViewport" class="timeline-viewport" tabindex="0" aria-label="Scrollable timeline"><div id="timelineContent" class="timeline-content"><div id="ruler" class="ruler"></div><div class="track-content" id="videoTrack"><div class="clip" id="videoClip" hidden></div></div><div class="track-content lyric-track" id="lyricTrack"></div><div id="playhead" class="playhead" hidden><span></span></div></div></div></div>
+<div class="help">Pinch your trackpad or Ctrl + scroll to zoom. Drag a lyric to move it, or drag either edge to trim its timing. Click the ruler to seek.</div></div>
+<div class="status" id="status" role="status">Ready · only transcription sends audio to the cloud.</div></section>
+<aside class="panel style-panel"><div class="panel-title"><h2>Caption style</h2><button class="text-btn" id="reset">Reset</button></div><div class="style-body">
+<div class="section-title"><h3>Presets</h3><button class="text-btn" id="savePreset">Save preset</button></div><select id="preset" aria-label="Saved presets"><option value="watson">Watson's gold</option><option value="clean">Clean white</option><option value="custom">Custom</option></select><button class="text-btn hidden" id="deletePreset">Delete selected preset</button>
+<div class="style-preview"><canvas id="sample" width="640" height="160" aria-label="Caption style sample"></canvas></div>
+<div class="section-line"></div><h3>Typography</h3><label for="font">Font family</label><select id="font"><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Impact">Impact</option><option value="Verdana">Verdana</option><option value="Times New Roman">Times New Roman</option><option value="Trebuchet MS">Trebuchet MS</option><option value="system-ui">System sans</option></select><label class="font-upload"><span>＋</span> Import custom font <small>TTF / OTF</small><input type="file" id="fontFile" accept=".ttf,.otf,font/ttf,font/otf" hidden></label>
+<div class="range-label"><label for="size">Font size (at 1080p)</label><output id="sizeVal">54 px</output></div><input type="range" id="size" min="16" max="180" value="54">
+<div class="color-row"><label for="color">Text colour</label><div><input type="color" id="color" value="#ffcc80"><span id="colorVal">#ffcc80</span></div></div>
+<div class="toggle-row"><label><input type="checkbox" id="bold" checked> Bold</label><label><input type="checkbox" id="italic" checked> Italic</label><label><input type="checkbox" id="underline"> Underline</label></div>
+<div class="range-label"><label for="letterSpacing">Letter spacing</label><output id="letterSpacingVal">0 px</output></div><input type="range" id="letterSpacing" min="-6" max="30" step=".5" value="0">
+<div class="range-label"><label for="wordSpacing">Word spacing</label><output id="wordSpacingVal">0 px</output></div><input type="range" id="wordSpacing" min="-6" max="48" step=".5" value="0">
+<div class="range-label"><label for="lineHeight">Line spacing</label><output id="lineHeightVal">122%</output></div><input type="range" id="lineHeight" min="85" max="220" step="1" value="122">
+<div class="section-line"></div><h3>Outline & shadow</h3><div class="color-row"><label for="strokeColor">Outline colour</label><div><input type="color" id="strokeColor" value="#000000"><span id="strokeColorVal">#000000</span></div></div>
+<div class="range-label"><label for="stroke">Outline width</label><output id="strokeVal">5 px</output></div><input type="range" id="stroke" min="0" max="22" value="5" step=".5">
+<div class="color-row"><label for="shadowColor">Shadow colour</label><div><input type="color" id="shadowColor" value="#000000"><span id="shadowColorVal">#000000</span></div></div>
+<div class="range-label"><label for="shadow">Shadow blur</label><output id="shadowVal">5 px</output></div><input type="range" id="shadow" min="0" max="28" value="5">
+<div class="range-label"><label for="shadowOffset">Shadow offset</label><output id="shadowOffsetVal">3 px</output></div><input type="range" id="shadowOffset" min="0" max="24" value="3">
+<div class="section-line"></div><h3>Placement</h3><div class="studio-row"><button class="secondary" data-center="x">Centre X</button><button class="secondary" data-center="y">Centre Y</button><button class="secondary" data-center="xy">Both</button></div>
+<div class="placement-options"><label><input type="checkbox" id="snapCenter" checked> Snap to centre</label><label><input type="checkbox" id="keepGuides"> Keep guides visible</label></div>
+<div class="help">Drag the caption in the preview. Hold Alt to bypass snapping.</div><div class="guide-status" id="guideStatus" role="status" hidden></div><div class="align-buttons" id="alignButtons"><button data-align="left" title="Align left">≡</button><button data-align="center" class="selected" title="Align centre">≡</button><button data-align="right" title="Align right">≡</button></div>
+<div class="range-label"><label for="x">X · Horizontal</label><output id="xVal">50%</output></div><input type="range" id="x" min="3" max="97" value="50" step=".5">
+<div class="range-label"><label for="y">Y · Vertical</label><output id="yVal">86%</output></div><input type="range" id="y" min="3" max="97" value="86" step=".5">
+<div class="range-label"><label for="opacity">Opacity</label><output id="opacityVal">100%</output></div><input type="range" id="opacity" min="0" max="100" value="100">
+</div></aside>
+</main>
+<dialog id="exportDialog"><div class="dialog-title"><h2>Export video</h2><button class="icon-btn" id="closeExport" aria-label="Close">×</button></div><p>Choose your output settings. Captions are burned into the video and source audio stays local.</p>
+<div class="export-info"><strong id="exportDimensions">—</strong><span id="exportEstimate">—</span></div>
+<label for="exportMode">Rendering method</label><select id="exportMode"><option value="accurate" selected>Frame-accurate (recommended)</option><option value="realtime">Real-time (compatibility)</option></select><div class="export-grid"><div><label for="format">Format</label><select id="format"><option value="mp4">MP4</option><option value="webm">WebM</option></select></div><div><label for="codec">Codec</label><select id="codec"><option value="auto">Auto (H.264 preferred)</option><option value="h264">H.264 / AAC</option><option value="hevc">HEVC / AAC</option><option value="vp9">VP9 / Opus</option><option value="vp8">VP8 / Opus</option></select></div>
+<div><label for="quality">Resolution</label><select id="quality"><option value="original">Original resolution</option><option value="480">480p</option><option value="720">720p (HD)</option><option value="1080">1080p (Full HD)</option><option value="1440" selected>2K (1440p QHD)</option><option value="2160">4K (2160p UHD)</option></select></div><div><label for="fps">Frame rate</label><select id="fps"><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="50">50 fps</option><option value="60" selected>60 fps</option></select></div>
+<div><label for="bitrate">Video bitrate</label><select id="bitrate"><option value="lower">Lower</option><option value="recommended" selected>Recommended</option><option value="higher">Higher</option><option value="custom">Custom</option></select></div><div><label for="audioBitrate">Audio bitrate</label><select id="audioBitrate"><option value="original" selected>Keep original (if compatible)</option><option value="128000">128 kbps</option><option value="192000">192 kbps</option><option value="256000">256 kbps</option><option value="320000">320 kbps</option></select></div></div>
+<div id="customBitrateRow" hidden><label for="customBitrate">Custom bitrate (Mbps)</label><input id="customBitrate" type="number" min="1" max="100" step="1" value="24"></div>
+<p id="compat" class="help"></p><div id="progressArea" hidden><progress id="progress" max="1" value="0"></progress><div id="progressText"></div></div><p id="exportHelp" class="help">Frame-accurate rendering encodes every output frame locally. It may take longer than the video. Lower-frame-rate sources repeat frames to reach the selected frame rate.</p><div class="dialog-actions"><button class="secondary" id="cancelExport">Cancel</button><button class="primary" id="doExport">Start export</button></div></dialog>
+<dialog id="presetDialog"><div class="dialog-title"><h2>Save caption preset</h2></div><form id="presetForm"><label for="presetName">Preset name</label><input id="presetName" required maxlength="60" placeholder="My lyric style"><div class="dialog-actions"><button type="button" class="secondary" id="cancelPreset">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+<dialog id="member">
+<div class="dialog-title"><h2 id="memberTitle">Sign in</h2><button class="icon-btn" aria-label="Close" data-close>×</button></div>
+<p id="who">Use a verified email to import custom fonts or generate lyrics.</p>
+<form id="login">
+<label for="email">Email</label><input id="email" type="email" required autocomplete="email">
+<label for="password">Password</label><input id="password" type="password" minlength="8" autocomplete="current-password" required>
+<div class="dialog-actions"><button type="button" class="text-btn" id="switchMode">Create account</button><button id="submitLogin" class="primary">Sign in</button></div>
+</form>
+<p id="loginNote" role="status"></p>
+<div class="plan"><strong>Team beta · ₹0 due</strong><p>Planned pricing · First 2 transcripts free, then ₹30 each. Custom fonts ₹20 each. All fees waived during testing. No card or future charges.</p><span id="usage"></span></div>
+<button class="secondary full" hidden id="logout">Sign out</button>
+</dialog>
+<dialog id="audioDialog">
+<div class="dialog-title"><h2>Audio to lyrics</h2><button class="icon-btn" aria-label="Close" data-close>×</button></div>
+<p>Generate timed captions with Whisper Large V3. Review sung words and timings before exporting.</p>
+<label for="track">Audio source · up to 5 minutes</label><select id="track"><option value="video">Current video</option><option value="file">Choose an audio file</option></select>
+<input id="audioFile" type="file" accept="audio/*">
+<p>Generate sends audio only through Supabase to Groq. Existing lyrics will be replaced on success. Save a copy first.</p>
+<div class="plan"><strong>Team beta · ₹0</strong><p id="audioNote" role="status"></p></div>
+<button class="primary full" id="generate">Generate lyrics</button>
+</dialog>
+<video id="video" playsinline preload="auto" hidden></video><script src="./core.js"></script><script src="./app.js"></script><script src="./vendor/supabase.js"></script><script src="./studio.js"></script>
+</body></html>
