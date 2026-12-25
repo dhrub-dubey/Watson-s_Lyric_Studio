@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node --check dist/core.js && node --check dist/app.js && node --check dist/studio.js && node test.cjs",
+    "build": "node --check dist/core.js && node --check dist/app.js && node --check dist/studio.js && node --check dist/home.js && node test.cjs",
     "test": "node test.cjs",
     "dev": "node dev.cjs"
   },

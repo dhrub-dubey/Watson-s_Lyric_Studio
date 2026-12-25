@@ -10,9 +10,88 @@ const fontId=async data=>Array.from(new Uint8Array(await crypto.subtle.digest("S
 const note=msg=>$("loginNote").textContent=msg;
 const show=id=>{if(!$(id).open)$(id).showModal()};
 for(const btn of document.querySelectorAll("[data-close]"))btn.onclick=()=>btn.closest("dialog").close();
-$("account").onclick=()=>show("member");
+function openAccount(register=false){
+ if(!owner&&signup!==register)$("switchMode").click();
+ $("haveInvite").hidden=!!owner||!signup;
+ show("member");
+}
+$("account").onclick=$("homeLogin").onclick=()=>openAccount();
+$("homeRegister").onclick=$("joinBeta").onclick=()=>openAccount(true);
+const inviteStatus=text=>$("inviteMessage").textContent=text;
+function clearInvite(){
+ $("inviteURL").value="";
+ $("inviteResult").hidden=true;
+ inviteStatus("");
+}
+$("inviteEmail").oninput=clearInvite;
+$("member").addEventListener("close",()=>{
+ clearInvite();$("inviteEmail").value="";$("password").value="";
+});
+$("invitePanel").onsubmit=async e=>{
+ e.preventDefault();
+ const email=$("inviteEmail").value.trim();
+ clearInvite();
+ $("inviteEmail").disabled=$("issueInvite").disabled=true;
+ try{
+  const {link}=await service("invite",email,"team");
+  if(!$("member").open||email!==$("inviteEmail").value.trim())return;
+  $("inviteURL").value=link;
+  $("inviteResult").hidden=false;
+  inviteStatus("Ready for "+email+". Copy before closing.");
+ }catch(err){inviteStatus(err.message)}
+ finally{$("inviteEmail").disabled=$("issueInvite").disabled=false}
+};
+$("copyInvite").onclick=async()=>{
+ try{await navigator.clipboard.writeText($("inviteURL").value);inviteStatus("Copied. Share only with "+$("inviteEmail").value+".")}
+ catch{$("inviteURL").select();inviteStatus("Press Ctrl+C to copy the selected link.")}
+};
+let claimedId=null;
+const pendingInvite=new URLSearchParams(location.hash.slice(1)).get("invite");
+if(pendingInvite)history.replaceState(null,"",location.pathname);
+function teamRegister(token){
+ $("member").close();
+ $("linkLabel").hidden=$("teamLink").hidden=!!token;
+ $("teamLink").value=token?"https://watsons-lyric-studio.vercel.app/#invite="+encodeURIComponent(token):"";
+ $("acceptNote").textContent="";
+ show("acceptTeam");
+}
+$("haveInvite").onclick=()=>teamRegister();
+$("acceptTeam").onclose=()=>{$("teamPassword").value="";$("teamLink").value=""};
+$("acceptForm").onsubmit=async e=>{
+ e.preventDefault();
+ const button=$("acceptButton"),message=$("acceptNote");
+ button.disabled=true;
+ message.textContent="Checking your invitation…";
+ try{
+  const password=$("teamPassword").value;
+  const session=(await auth.getSession()).data.session;
+  if(session&&session.user.id!==claimedId)throw Error("You are already signed in. Open this invite in a private window to register another account.");
+  if(!claimedId){
+   let link;
+   try{link=new URL($("teamLink").value.trim())}catch{}
+   const token=link&&new URLSearchParams(link.hash.slice(1)).get("invite");
+   if(!token||link.origin!=="https://watsons-lyric-studio.vercel.app")throw Error("Paste the complete team invitation link.");
+   const {data,error}=await auth.verifyOtp({token_hash:token,type:"invite"});
+   if(error||!data.session)throw Error("This invitation is invalid or expired. Ask the owner for a fresh link.");
+   claimedId=data.session.user.id;
+   $("teamLink").required=false;
+   $("teamLink").hidden=$("linkLabel").hidden=true;
+  }
+  if((await auth.getSession()).data.session?.user.id!==claimedId)throw Error("Session changed. Please sign in again.");
+  const {error}=await auth.updateUser({password});
+  if(error)throw error;
+  claimedId=null;
+  $("acceptTeam").close();
+  location.hash="editor";
+  status("Welcome to the team. You can now use custom fonts and audio transcription.");
+ }catch(err){message.textContent=err.message}
+ finally{button.disabled=false}
+};
+if(pendingInvite)teamRegister(pendingInvite);
 $("switchMode").onclick=()=>{
  signup=!signup;
+ $("haveInvite").hidden=!signup;
+ $("who").textContent=signup?"Team testers can use a private invitation below. Email signup requires a confirmation email.":"Sign in to use custom fonts and audio transcription.";
  $("memberTitle").textContent=$("submitLogin").textContent=signup?"Create account":"Sign in";
  $("switchMode").textContent=signup?"Sign in instead":"Create account";
  $("password").autocomplete=signup?"new-password":"current-password";
@@ -31,7 +110,7 @@ $("login").onsubmit=async e=>{
    if(signup)$("switchMode").disabled=false;
    if(signup)$("switchMode").click();
    note("Check your email to confirm your address, then sign in here.");
-  }else note("");
+  }else{note("");$("member").close();location.hash="editor"}
  }catch(err){note(err.message)}
  finally{$("submitLogin").disabled=$("switchMode").disabled=false}
 };
@@ -39,11 +118,11 @@ $("logout").onclick=async()=>{
  const {error}=await auth.signOut({scope:"local"});
  if(error)note(error.message);
 };
-async function service(route,body){
+async function service(route,body,endpoint="studio"){
  const current=revision;
  const {data:{session}}=await auth.getSession();
  if(!session||session.user.id!==owner||current!==revision)throw Error("Sign in again.");
- const res=await fetch(url+"/functions/v1/studio?action="+route,{method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token},body});
+ const res=await fetch(url+"/functions/v1/"+endpoint+"?action="+route,{method:"POST",headers:{apikey:key,Authorization:"Bearer "+session.access_token},body});
  const data=await res.json();
  if(!res.ok||data.error)throw Error(data.error||"Studio unavailable.");
  if(current!==revision)throw Error("Account changed.");
@@ -57,7 +136,7 @@ function resetFonts(){
 }
 function displayUsage(result){
  info=result;
- $("usage").textContent=result.used+" transcripts · "+result.fonts.length+" custom fonts · "+Math.max(0,2-result.used)+" free transcripts left";
+ $("usage").textContent=result.used+(result.used===1?" transcript · ":" transcripts · ")+result.fonts.length+" custom fonts · "+Math.max(0,2-result.used)+(result.used===1?" free transcript left":" free transcripts left");
 }
 async function install(entry,rev){
  if(rev!==revision||!owner||entry.owner!==owner)return;
@@ -72,6 +151,12 @@ async function install(entry,rev){
 async function refresh(session){
  const rev=++revision;
  owner=session?.user.id||null;
+ $("homeLogin").textContent=owner?"Account":"Sign in";
+ $("homeRegister").hidden=!!owner;
+ $("joinBeta").textContent=owner?"Your account →":"Register for access →";
+ $("invitePanel").hidden=true;
+ $("haveInvite").hidden=!!owner||!signup;
+ clearInvite();
  info=null;
  resetFonts();
  $("usage").textContent="";
@@ -84,6 +169,9 @@ async function refresh(session){
  if(!owner){$("audioDialog").close();return}
  try{
   displayUsage(await service("account"));
+  service("role",undefined,"team").then(({manager})=>{
+    if(rev===revision)$("invitePanel").hidden=!manager;
+  }).catch(()=>{if(rev===revision)note("Unable to check team permissions. Refresh to retry.")});
   if(await dbReady){
    const entries=await dbRequest("readonly",s=>s.getAll());
    for(const entry of entries)await install(entry,rev).catch(()=>{});
