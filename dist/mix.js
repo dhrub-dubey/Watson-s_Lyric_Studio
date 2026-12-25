@@ -1,24 +1,26 @@
 "use strict";
 function useMix(){
- return ready&&(music.length>0||movie.start!==0||movie.volume!==1||projectLength()>video.duration+.001);
+ return ready&&(music.length>0||movie.parts.length!==1||movie.parts[0].start!==0||movie.parts[0].length!==video.duration||level(movie)!==1||projectLength()>video.duration+.001);
+}
+function scheduleTrack(context,destination,origin,item,buffer){
+ if(!level(item))return;
+ const gain=context.createGain();gain.gain.value=level(item);gain.connect(destination);
+ for(const part of item.parts){
+  const sound=context.createBufferSource();sound.buffer=buffer;
+  sound.connect(gain);sound.start(origin+part.start,part.source,part.length);
+ }
 }
 function connectMusic(context,destination,start){
- for(const item of music){
-  if(!item.volume)continue;
-  const sound=context.createBufferSource(),gain=context.createGain();
-  gain.gain.value=item.volume;sound.buffer=item.buffer;
-  sound.connect(gain).connect(destination);sound.start(start+item.start);
- }
+ for(const item of music)scheduleTrack(context,destination,start,item,item.buffer);
 }
 async function mixedAudio(hasOriginal,length){
  const context=new OfflineAudioContext(2,Math.ceil(length*48000),48000);
  connectMusic(context,context.destination,0);
- if(hasOriginal&&movie.volume){
-  const source=context.createBufferSource(),gain=context.createGain();
-  try{source.buffer=await context.decodeAudioData(await videoFile.arrayBuffer())}
+ if(hasOriginal){
+  let audio;
+  try{audio=await context.decodeAudioData(await videoFile.arrayBuffer())}
   catch{throw Error("Could not mix the video soundtrack. Try real-time export or mute the video track.")}
-  gain.gain.value=movie.volume;
-  source.connect(gain).connect(context.destination);source.start(movie.start);
+  scheduleTrack(context,context.destination,0,movie,audio);
  }
  return context.startRendering();
 }
@@ -44,8 +46,8 @@ async function exportMix(){
   let vc,ac;
   for(const codec of choices)if(codecs.includes(codec)&&await M.canEncodeVideo(codec,{width:settings.width,height:settings.height,bitrate:settings.videoBitrate,frameRate:settings.fps})){vc=codec;break}
   if(!vc)throw Error("Video encoder unavailable. Choose Auto or another resolution.");
-  const original=movie.volume>0&&!!await input.getPrimaryAudioTrack();
-  const audible=original||music.some(m=>m.volume>0);
+  const original=movie.parts.length&&level(movie)>0&&!!await input.getPrimaryAudioTrack();
+  const audible=original||music.some(m=>level(m)>0);
   if(audible){
    for(const codec of format==="mp4"?["aac","opus"]:["opus"]){
     if(codecs.includes(codec)&&await M.canEncodeAudio(codec,{sampleRate:48000,numberOfChannels:2,bitrate:settings.audioBitrate})){ac=codec;break}
@@ -63,7 +65,7 @@ async function exportMix(){
   if(sound)output.addAudioTrack(sound);
   await output.start();
   const fps=settings.fps,count=Math.ceil(length*fps),sink=new M.VideoSampleSink(track);
-  function* times(){for(let i=0;i<count;i++)if(inMovie(i/fps))yield i/fps-movie.start}
+  function* times(){for(let i=0;i<count;i++)if(inMovie(i/fps))yield movieTime(i/fps)}
   const iterator=sink.samplesAtTimestamps(times());
   let cursor=0;
   try{

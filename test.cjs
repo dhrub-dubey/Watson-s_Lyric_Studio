@@ -39,3 +39,14 @@ assert.equal(C.groupShift(picked,2.3456,0),2.346);
 assert.equal(C.groupShift(picked,-1,-2),0);
 assert.equal(C.groupShift(picked,3,-2),3);
 console.log("Group timing and global offset bounds passed.");
+
+const pieces=C.splitPart({start:1,source:2,length:5},3);
+assert.deepEqual(pieces,[{start:1,source:2,length:2},{start:3,source:4,length:3}]);
+assert.equal(C.clipAt(pieces,3),pieces[1]);
+assert.equal(C.clipAt(pieces,6),undefined);
+assert.equal(C.splitPart(pieces[0],1),null);
+assert.equal(C.editPart(pieces,1,pieces[1],"move",-1,8).start,3);
+assert.deepEqual(C.editPart(pieces,1,pieces[1],"start",1,8),{source:5,start:4,length:2});
+assert.deepEqual(C.editPart(pieces,1,pieces[1],"end",3,8),{source:4,start:3,length:4});
+assert.deepEqual(C.projectCues([{start:3,end:5,text:"line"}],[pieces[1]]),[{start:3,end:4,text:"line"}]);
+console.log("Cut boundaries, source mapping, trims and transcription alignment passed.");

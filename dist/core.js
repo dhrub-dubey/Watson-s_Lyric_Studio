@@ -140,5 +140,32 @@ function groupShift(items,delta,offset=0){
   const earliest=Math.min(...items.map(c=>c.start+offset));
   return Math.max(-Math.max(0,earliest),Math.round(delta*1000)/1000)||0;
 }
-const api={groupShift,snapAxis,clamp,timecode,parseTime,parseSrt,toSrt,activeCues,editTime,changeCueRange,dragCueRange,outputDimensions,recommendedBitrate,wrap,drawLyrics};if(typeof module!=="undefined")module.exports=api;else root.LyricCore=api;
+// Timeline positions and source offsets are in seconds. A cut never changes the source.
+function clipAt(parts,time){
+ return parts.find(p=>time>=p.start&&time<p.start+p.length);
+}
+function splitPart(p,time){
+ const length=roundMs(time-p.start);
+ if(length<.01||p.length-length<.009999)return null;
+ return [{start:p.start,source:p.source,length},
+  {start:roundMs(p.start+length),source:roundMs(p.source+length),length:p.length-length}];
+}
+function editPart(parts,index,original,mode,delta,duration){
+ const left=index?parts[index-1].start+parts[index-1].length:0;
+ const right=index+1<parts.length?parts[index+1].start:Infinity;
+ const {start,source,length}=original,end=start+length,min=Math.min(.01,length);
+ if(mode==="start"){
+  const shift=clamp(roundMs(delta),Math.max(left-start,-source),length-min);
+  return {start:start+shift,source:source+shift,length:length-shift};
+ }
+ if(mode==="end")return {start,source,length:clamp(length+roundMs(delta),min,Math.min(right-start,duration-source))};
+ return {start:clamp(roundMs(start+delta),left,Math.max(left,right-length)),source,length};
+}
+function projectCues(lines,parts){
+ return parts.flatMap(p=>lines.filter(c=>c.start<p.source+p.length&&c.end>p.source).map(c=>({
+   text:c.text,start:roundMs(p.start+Math.max(0,c.start-p.source)),
+   end:roundMs(p.start+Math.min(p.length,c.end-p.source))
+ })));
+}
+const api={clipAt,splitPart,editPart,projectCues,groupShift,snapAxis,clamp,timecode,parseTime,parseSrt,toSrt,activeCues,editTime,changeCueRange,dragCueRange,outputDimensions,recommendedBitrate,wrap,drawLyrics};if(typeof module!=="undefined")module.exports=api;else root.LyricCore=api;
 })(typeof globalThis!=="undefined"?globalThis:this);

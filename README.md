@@ -34,3 +34,11 @@ Use Add music or drop audio files on the timeline. Each recording gets its own w
 Drag across the narrow strip above the lyrics, or Alt-drag over clips. Shift-click selects a range. Ctrl/Cmd-click toggles clips. Select all lyrics or Ctrl/Cmd+A selects everything outside text fields. Drag a selected clip to move the group, Escape to cancel a drag. Clear the selection to trim individual edges. Caption timing changes persist in Save SRT.
 
 Audio to lyrics can transcribe a separate recording at its timeline start. Subsequent clip moves are independent, so move the captions as a group to match. Mixing uses decoded audio in browser memory. Use frame-accurate export for precise timing and keep the tab visible during compatibility export.
+
+## Cuts, mixing and history
+
+Select a video, audio or lyric clip and scrub the time ruler. S or Ctrl+B splits at the playhead. Without a selection, Split all cuts every intersecting clip. Split lyrics keep their text in both halves for editing. Delete or Backspace removes the selection without closing the gap. Move or trim adjacent pieces to close it. Pieces sharing a track cannot overlap. Left and right arrows step by the chosen export frame interval, or by a second with Shift.
+
+Track speaker buttons and mixer mutes preserve the volume slider. Changes apply to every piece on that track, including video audio. The transport speaker affects preview only. Audio to lyrics still sends the selected original source recording, including trimmed or muted areas, and maps returned captions onto the retained sections.
+
+Use the top Undo and Redo buttons, Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y. History keeps up to 40 project edits in the current tab, including imports, mixer changes, timing, cuts, style and placement. Text fields use native text undo while typing. History clears on reload and does not reverse cloud requests, downloads or saved preset library changes.

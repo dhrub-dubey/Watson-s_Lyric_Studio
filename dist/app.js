@@ -23,10 +23,18 @@ const saved=storageGet("wlk-style-v1",null);if(saved)style={...base,...saved};
 const controls=["font","size","color","bold","italic","strokeColor","stroke","shadowColor","shadow","shadowOffset","x","y","opacity","letterSpacing","wordSpacing","lineHeight","underline"];
 function updateControls(){for(const id of controls){const el=$(id);if(el.type==="checkbox")el.checked=style[id];else el.value=style[id];const out=$(id+"Val");if(out)out.textContent=el.type==="color"?style[id]:style[id]+(["x","y","opacity","lineHeight"].includes(id)?"%":" px")}document.querySelectorAll("[data-align]").forEach(b=>b.classList.toggle("selected",b.dataset.align===style.align));drawSample();render()}
 function changed(){storageSet("wlk-style-v1",style);$("preset").value="custom";$("deletePreset").classList.add("hidden");updateControls()}
-for(const id of controls)$(id).addEventListener("input",()=>{const el=$(id);style[id]=el.type==="checkbox"?el.checked:el.type==="range"?Number(el.value):el.value;changed()});
-document.querySelectorAll("[data-align]").forEach(b=>b.onclick=()=>{style.align=b.dataset.align;changed()});
+for(const id of controls){
+ const el=$(id);let editing=false;
+ el.addEventListener("input",()=>{
+  if(!editing)remember();editing=true;
+  style[id]=el.type==="checkbox"?el.checked:el.type==="range"?Number(el.value):el.value;changed();
+ });
+ for(const name of ["change","blur","pointerup"])el.addEventListener(name,()=>editing=false);
+}
+document.querySelectorAll("[data-align]").forEach(b=>b.onclick=()=>{remember();style.align=b.dataset.align;changed()});
 function drawSample(){sctx.fillStyle="#111216";sctx.fillRect(0,0,sample.width,sample.height);C.drawLyrics(sctx,"Your lyrics\nappear here",style,sample.width,sample.height,true)}
 function setCanvas(){
+  renderedRatio=$("ratio").value;
   const w=video.videoWidth||1280,h=video.videoHeight||720;
   const [a,b]=$("ratio").value.split(":").map(Number);
   const unit=b?Math.max(2,2*Math.round(Math.max(w,h)/(2*Math.max(a,b)))):0;
@@ -36,13 +44,14 @@ function setCanvas(){
   $("resolution").textContent=video.videoWidth?canvas.width+" × "+canvas.height: b?a+":"+b:"Source";
   render();
 }
-$("ratio").onchange=setCanvas;
+let renderedRatio=$("ratio").value;
+$("ratio").onchange=()=>{remember({...snapshotTimeline(),ratio:renderedRatio});setCanvas()};
 function syncAxes(){$("axes").setAttribute("aria-pressed",String(guideControl.checked))}
 guideControl.addEventListener("change",syncAxes);
 syncAxes();
 $("axes").onclick=()=>guideControl.click();
 for(const button of document.querySelectorAll("[data-center]"))button.onclick=()=>{
-  const axes=button.dataset.center;
+  remember();const axes=button.dataset.center;
   const text=C.activeCues(cues,position||0,offset).map(c=>c.text).join("\n")||"Sample";
   if(axes.includes("x")){style.align="center";style.x=50}
   if(axes.includes("y")){
@@ -55,7 +64,7 @@ for(const button of document.querySelectorAll("[data-center]"))button.onclick=()
 $("saveTxt").onclick=()=>download(new Blob([[...cues].sort((a,b)=>a.start-b.start).map(c=>c.text).join("\n")],{type:"text/plain;charset=utf-8"}),(srtName||"lyrics").replace(/\.srt$/i,"")+".txt");
 function drawFrame(context,source,w,h,t,sty=style,data=cues,off=offset){context.fillStyle="#0a0b0d";context.fillRect(0,0,w,h);if(source?.readyState>=2){try{const k=Math.min(w/source.videoWidth,h/source.videoHeight),sw=k*source.videoWidth,sh=k*source.videoHeight;context.drawImage(source,(w-sw)/2,(h-sh)/2,sw,sh)}catch{}}const text=C.activeCues(data,t,off).map(c=>c.text).join("\n");C.drawLyrics(context,text,sty,w,h)}
 function fmt(t){return C.timecode(t).replace(",",".").replace(/^00:/,"")}
-function render(){if(!hasMedia()){updatePlayhead();return;}drawFrame(ctx,inMovie(position)?video:null,canvas.width,canvas.height,position);drawCentreGuides();$("seek").value=position;$("time").textContent=fmt(position)+" / "+fmt(projectLength());updatePlayhead();const active=C.activeCues(cues,position,offset).map(c=>cues.indexOf(c));const key=active.join(",");if(key!==lastActive){lastActive=key;document.querySelectorAll("[data-cue]").forEach(el=>el.classList.toggle("active",active.includes(Number(el.dataset.cue))))}}
+function render(){if(!hasMedia()){$("seek").value=0;$("time").textContent="00:00.000 / 00:00.000";updatePlayhead();return;}drawFrame(ctx,inMovie(position)?video:null,canvas.width,canvas.height,position);drawCentreGuides();$("seek").value=position;$("time").textContent=fmt(position)+" / "+fmt(projectLength());updatePlayhead();const active=C.activeCues(cues,position,offset).map(c=>cues.indexOf(c));const key=active.join(",");if(key!==lastActive){lastActive=key;document.querySelectorAll("[data-cue]").forEach(el=>el.classList.toggle("active",active.includes(Number(el.dataset.cue))))}}
 function updateButtons(){
  $("emptyStage").hidden=hasMedia();
  for(const id of ["play","back","forward","mute","seek"])$(id).disabled=!hasMedia()||exporting;
@@ -66,20 +75,20 @@ $("play").onclick=toggleProject;
 requestAnimationFrame(tick);
 ["seeked","loadeddata","timeupdate","ended"].forEach(name=>video.addEventListener(name,render));
 $("back").onclick=()=>seekTo(position-5);$("forward").onclick=()=>seekTo(position+5);$("seek").oninput=()=>seekTo(Number($("seek").value));
-$("mute").onclick=()=>{muted=!muted;video.muted=muted;for(const item of music)if(item.node)item.gain.gain.value=muted?0:item.volume;$("mute").textContent=video.muted?"×♪":"♪";$("mute").title=video.muted?"Unmute preview":"Mute preview"};
+$("mute").onclick=()=>{muted=!muted;video.muted=muted;for(const item of music)if(item.gain)item.gain.gain.value=muted?0:level(item);$("mute").textContent=video.muted?"×♪":"♪";$("mute").title=video.muted?"Unmute preview":"Mute preview"};
 $("fullscreen").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $("stage").requestFullscreen?.().catch(e=>status(e.message))};
 $("startImport").onclick=()=>$("videoFile").click();
-async function loadVideo(file){if(!file||exporting)return;pauseProject();position=0;movie.start=0;ready=false;updateButtons();$("emptyStage").hidden=false;if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(file);filename=file.name;videoFile=file;video.src=videoURL;video.load();status("Loading "+filename+"…");}
-video.addEventListener("loadedmetadata",()=>{if(!video.videoWidth||!Number.isFinite(video.duration)||video.duration<=0){status("This video could not be decoded.");return}setCanvas();$("seek").max=video.duration;$("videoInfo").hidden=false;$("videoInfo").textContent=filename+" · "+fmt(video.duration);$("emptyStage").hidden=true;ready=true;updateButtons();timeline();seekTo(0);render();status("Video ready · "+filename)});
+async function loadVideo(file){if(!file||exporting||clipDrag)return;pauseProject();remember();picked=null;restoringVideo=false;position=0;movie.parts=[];ready=false;updateButtons();$("emptyStage").hidden=false;if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(file);filename=file.name;videoFile=file;video.src=videoURL;video.load();status("Loading "+filename+"…");}
+video.addEventListener("loadedmetadata",()=>{if(!video.videoWidth||!Number.isFinite(video.duration)||video.duration<=0){status("This video could not be decoded.");return}setCanvas();$("seek").max=video.duration;$("videoInfo").hidden=false;$("videoInfo").textContent=filename+" · "+fmt(video.duration);$("emptyStage").hidden=true;if(!restoringVideo)movie.parts=[fullPart(video.duration)];restoringVideo=false;ready=true;updateButtons();timeline();seekTo(position);render();status("Video ready · "+filename)});
 video.addEventListener("error",()=>{ready=false;updateButtons();status("Could not open this video. Use a browser-supported MP4 (H.264/AAC).")});
-async function loadSrt(file){if(!file||exporting)return;try{const buffer=await file.arrayBuffer();const bytes=new Uint8Array(buffer);const encoding=bytes[0]===255&&bytes[1]===254?"utf-16le":bytes[0]===254&&bytes[1]===255?"utf-16be":"utf-8";const result=C.parseSrt(new TextDecoder(encoding).decode(buffer));if(!result.length)throw Error("No valid SRT cues found.");selection.clear();cues=result;selectedCue=-1;srtName=file.name;$("srtInfo").hidden=false;$("srtInfo").textContent=srtName+" · "+cues.length+" lines";buildCues();timeline();updateButtons();render();status("Imported "+cues.length+" timed lyric lines.")}catch(e){status("SRT import failed: "+e.message)}}
+async function loadSrt(file,resetOffset=false){if(!file||exporting)return;try{const buffer=await file.arrayBuffer();const bytes=new Uint8Array(buffer);const encoding=bytes[0]===255&&bytes[1]===254?"utf-16le":bytes[0]===254&&bytes[1]===255?"utf-16be":"utf-8";const result=C.parseSrt(new TextDecoder(encoding).decode(buffer));if(!result.length)throw Error("No valid SRT cues found.");pauseProject();remember();if(resetOffset){offset=0;$("offset").value=0}picked=null;selection.clear();cues=result;selectedCue=-1;srtName=file.name;$("srtInfo").hidden=false;$("srtInfo").textContent=srtName+" · "+cues.length+" lines";buildCues();timeline();updateButtons();render();status("Imported "+cues.length+" timed lyric lines.")}catch(e){status("SRT import failed: "+e.message)}}
 function wireUpload(input,drop,loader){$(input).onchange=e=>{loader(e.target.files[0]);e.target.value=""};const el=$(drop);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$(input).click()}});["dragover","dragenter"].forEach(n=>el.addEventListener(n,e=>{e.preventDefault();el.classList.add("drag")}));el.addEventListener("dragleave",()=>el.classList.remove("drag"));el.addEventListener("drop",e=>{e.preventDefault();el.classList.remove("drag");loader(e.dataTransfer.files[0])})}
 wireUpload("videoFile","videoDrop",loadVideo);wireUpload("srtFile","srtDrop",loadSrt);
 function displayCueTime(time) {
   return (time<0?"−":"")+fmt(Math.abs(time));
 }
 function selectCue(index,seek=false){
-  selectedCue=index;
+  picked=null;selectedCue=index;
   selection.clear();if(cues[index])selection.add(index);
   paintSelection();
   if(seek&&cues[index])seekTo(cues[index].start+offset);
@@ -94,6 +103,7 @@ function buildCues(){
   const list=$("cueList");
   const previousScroll=list.scrollTop;
   list.replaceChildren();
+  if(srtName)$("srtInfo").textContent=srtName+" · "+cues.length+" lines";
   $("cueCount").textContent=cues.length+" lines";
   if(!cues.length){const empty=document.createElement("div");empty.className="empty-list";empty.textContent="Import an SRT to see and edit each lyric here.";list.append(empty);}
   cues.forEach((cue,i)=>{
@@ -121,6 +131,7 @@ function buildCues(){
         const value=C.editTime(input.value.replace("−","-"));
         const start=edge==="start"?value:cue.start+offset;
         const end=edge==="end"?value:cue.end+offset;
+        const before=snapshotTimeline();
         if(!C.changeCueRange(cue,start,end,offset)){
           input.setAttribute("aria-invalid","true");
           error.textContent="Enter a valid time; end must follow start.";
@@ -129,7 +140,7 @@ function buildCues(){
           return;
         }
         input.removeAttribute("aria-invalid");error.hidden=true;
-        updateCueFields(i);timeline();selectCue(i);render();
+        remember(before);updateCueFields(i);timeline();selectCue(i);render();
         status("Caption "+(i+1)+" timing updated.");
       });
       input.addEventListener("keydown",e=>{
@@ -143,7 +154,9 @@ function buildCues(){
     text.value=cue.text;
     text.setAttribute("aria-label","Lyric "+(i+1));
     text.addEventListener("focus",()=>selectCue(i));
-    text.addEventListener("input",()=>{cue.text=text.value;timeline();render();});
+    let typing=false;
+    text.addEventListener("blur",()=>{typing=false});
+    text.addEventListener("input",()=>{if(!typing)remember();typing=true;cue.text=text.value;timeline();render();});
     row.addEventListener("click",e=>{if(!e.target.closest("input,textarea,label"))selectCue(i,true);});
     row.append(times,error,text);list.append(row);
   });
@@ -260,7 +273,7 @@ function autoScrollClip(){
 function finishClipDrag(e){if(clipDrag&&e.pointerId===clipDrag.pointerId){e.stopPropagation();updateClipDrag(e.clientX);clearClipDrag(false);}}
 function cancelClipDrag(){clearClipDrag(true);}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>{if(!clipDrag)layoutRuler();}).observe(viewport);
-$("offset").oninput=()=>{offset=Number($("offset").value)||0;buildCues();timeline();render()};
+$("offset").oninput=()=>{remember();offset=Number($("offset").value)||0;buildCues();timeline();render()};
 function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $("saveSrt").onclick=()=>download(new Blob([C.toSrt(cues,offset)],{type:"text/plain;charset=utf-8"}),(srtName||"lyrics").replace(/\.srt$/i,"")+"-edited.srt");
 function drawCentreGuides(){
@@ -319,7 +332,7 @@ canvas.addEventListener("pointerdown",e=>{
   const padX=8*canvas.width/rect.width,padY=8*canvas.height/rect.height;
   const hit=text&&px*canvas.width>=bounds.left-padX&&px*canvas.width<=bounds.left+bounds.width+padX
     &&py*canvas.height>=bounds.top-padY&&py*canvas.height<=bounds.top+bounds.height+padY;
-  placementDrag={id:e.pointerId,text,startX:style.x,startY:style.y,
+  placementDrag={before:snapshotTimeline(),id:e.pointerId,text,startX:style.x,startY:style.y,
     offsetX:style.x-100*(hit?px:bounds.cx/canvas.width),
     offsetY:style.y-100*(hit?py:bounds.cy/canvas.height),
     xLocked:false,yLocked:false};
@@ -331,6 +344,7 @@ canvas.addEventListener("pointermove",moveCaption);
 function endPlacement(e,cancelled){
   const drag=placementDrag;
   if(!drag||e.pointerId!==drag.id)return;
+  if(!cancelled&&(drag.startX!==style.x||drag.startY!==style.y))remember(drag.before);
   if(cancelled){style.x=drag.startX;style.y=drag.startY;}
   else moveCaption(e);
   placementDrag=null;
@@ -345,8 +359,8 @@ canvas.addEventListener("lostpointercapture",e=>endPlacement(e,true));
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open("wlk-lyric-fonts",1);r.onupgradeneeded=()=>r.result.createObjectStore("fonts",{keyPath:"family"});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function dbRequest(mode,action){return new Promise((resolve,reject)=>{const tx=fontDb.transaction("fonts",mode);const req=action(tx.objectStore("fonts"));tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
 function fillPresets(){const select=$("preset");select.replaceChildren(new Option("Watson's gold","watson"),new Option("Clean white","clean"),new Option("Custom","custom"));for(const [id,p] of Object.entries(customPresets))select.add(new Option(p.name,id));select.value="custom"}
-fillPresets();$("preset").onchange=()=>{const p=$("preset").value;const chosen=builtins[p]||customPresets[p]?.style;if(chosen){style={...base,...chosen};if(!Array.from($("font").options).some(o=>o.value===style.font)){style.font=base.font;status("This preset’s custom font is not installed. Import it again.")}storageSet("wlk-style-v1",style);updateControls()}$("deletePreset").classList.toggle("hidden",!customPresets[p])};
-$("reset").onclick=()=>{style={...base};changed();$("preset").value="watson"};
+fillPresets();$("preset").onchange=()=>{const p=$("preset").value;const chosen=builtins[p]||customPresets[p]?.style;if(chosen){remember();style={...base,...chosen};if(!Array.from($("font").options).some(o=>o.value===style.font)){style.font=base.font;status("This preset’s custom font is not installed. Import it again.")}storageSet("wlk-style-v1",style);updateControls()}$("deletePreset").classList.toggle("hidden",!customPresets[p])};
+$("reset").onclick=()=>{remember();style={...base};changed();$("preset").value="watson"};
 $("savePreset").onclick=()=>{$("presetName").value="";$("presetDialog").showModal()};$("cancelPreset").onclick=()=>$("presetDialog").close();
 $("presetForm").onsubmit=e=>{e.preventDefault();const name=$("presetName").value.trim();if(!name)return;const id="p"+Date.now();customPresets[id]={name,style:{...style}};if(!storageSet("wlk-presets-v1",customPresets)){status("Could not persist preset (browser storage full).");return}fillPresets();$("preset").value=id;$("deletePreset").classList.remove("hidden");$("presetDialog").close();status("Saved preset: "+name)};
 $("deletePreset").onclick=()=>{const id=$("preset").value;if(!customPresets[id])return;delete customPresets[id];storageSet("wlk-presets-v1",customPresets);fillPresets();$("deletePreset").classList.add("hidden");status("Preset deleted.")};
@@ -505,47 +519,43 @@ exportVideo=document.createElement("video");exportVideo.playsInline=true;exportV
 const out=document.createElement("canvas");out.width=settings.width;out.height=settings.height;
 const outCtx=out.getContext("2d",{alpha:false});drawFrame(outCtx,inMovie(0)?exportVideo:null,out.width,out.height,0,snapshot,lyricSnapshot,syncOffset);
 const dest=audioCtx.createMediaStreamDestination(),gain=audioCtx.createGain();
-gain.gain.value=movie.volume;
+gain.gain.value=level(movie);
 let soundtrack=null;
-if(useMix()&&movie.volume){
+if(useMix()&&level(movie)&&movie.parts.length){
  try{soundtrack=await audioCtx.decodeAudioData(await videoFile.arrayBuffer())}catch{/* Fall back to native media playback for unsupported tracks. */}
 }
 if(aborted)throw Error("Export cancelled.");
-if(soundtrack){
- exportVideo.muted=true;
- source=audioCtx.createBufferSource();source.buffer=soundtrack;
-}else source=audioCtx.createMediaElementSource(exportVideo);
-source.connect(gain).connect(dest);
+if(soundtrack)exportVideo.muted=true;
+else {source=audioCtx.createMediaElementSource(exportVideo);source.connect(gain).connect(dest);}
 stream=out.captureStream(settings.fps);for(const track of dest.stream.getAudioTracks())stream.addTrack(track);
 rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:settings.videoBitrate,audioBitsPerSecond:settings.audioBitrate});
 const done=new Promise((resolve,reject)=>{rejectTask=reject;rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onerror=e=>reject(e.error||Error("Encoder error."));rec.onstop=()=>aborted?reject(Error("Export cancelled.")):resolve()});done.catch(()=>{});
 const complete=()=>{if(stopped)return;stopped=true;if(rec.state!=="inactive")rec.stop()};exportVideo.onerror=()=>rejectTask(Error("Video playback failed during export."));
 const duration=projectLength();
-let videoStarted=false;
+let showing=null;
 rec.start(1000);
 const origin=audioCtx.currentTime;
 connectMusic(audioCtx,dest,origin);
-if(soundtrack)source.start(origin+movie.start);
+if(soundtrack)scheduleTrack(audioCtx,dest,origin,movie,soundtrack);
 const endTimer=setTimeout(complete,Math.ceil(duration*1000));
-function beginPicture(){
- if(stopped||aborted)return;
- videoStarted=true;
- const late=audioCtx.currentTime-origin-movie.start;
- if(late>.08)exportVideo.currentTime=late;
- exportVideo.play().catch(rejectTask);
-}
-const pictureTimer=setTimeout(beginPicture,Math.round(1000*movie.start));
 function renderExport(){
  if(aborted||stopped)return;
  const time=audioCtx.currentTime-origin;
  if(time>=duration){complete();return}
- if(inMovie(time)&&videoStarted&&!exportVideo.seeking&&Math.abs(exportVideo.currentTime-(time-movie.start))>.12)
-   exportVideo.currentTime=time-movie.start;
- drawFrame(outCtx,inMovie(time)?exportVideo:null,out.width,out.height,time,snapshot,lyricSnapshot,syncOffset);
+ const part=C.clipAt(movie.parts,time),local=movieTime(time);
+ if(!part)exportVideo.pause();
+ else{
+   if(part!==showing||!exportVideo.seeking&&Math.abs(exportVideo.currentTime-local)>.1){
+    if(Math.abs(exportVideo.currentTime-local)>.025)exportVideo.currentTime=local;
+   }
+   if(exportVideo.paused&&!exportVideo.ended)exportVideo.play().catch(rejectTask);
+ }
+ showing=part;
+ drawFrame(outCtx,part?exportVideo:null,out.width,out.height,time,snapshot,lyricSnapshot,syncOffset);
  $("progress").value=time/duration;$("progressText").textContent=fmt(time)+" / "+fmt(duration);
  renderId=setTimeout(renderExport,1000/settings.fps);
 }
-renderExport();try{await done}finally{clearTimeout(endTimer);clearTimeout(pictureTimer);clearTimeout(renderId)}if(aborted)throw Error("Export cancelled.");
+renderExport();try{await done}finally{clearTimeout(endTimer);clearTimeout(renderId)}if(aborted)throw Error("Export cancelled.");
 const actual=rec.mimeType||mime;const extension=actual.includes("mp4")?"mp4":"webm";const blob=new Blob(chunks,{type:extension==="mp4"?"video/mp4":"video/webm"});if(!blob.size)throw Error("Encoder returned an empty video.");download(blob,filename.replace(/\.[^.]+$/,"")+"-lyrics."+extension);$("progress").value=1;$("progressText").textContent="Export complete — download started.";status("Exported "+extension.toUpperCase()+" · "+(blob.size/1048576).toFixed(1)+" MB"+(visibilityLost?" · check sync because the tab was hidden.":"."));$("exportDialog").close();
 }catch(e){$("progressText").textContent=e.message;status(e.message==="Export cancelled."?"Export cancelled.":"Export failed: "+e.message+(format==="mp4"?" Try WebM or another current Chrome/Edge installation.":""))}finally{aborted=true;clearTimeout(renderId);document.removeEventListener("visibilitychange",visibility);if(rec&&rec.state!=="inactive")try{rec.stop()}catch{}if(exportVideo){exportVideo.pause();exportVideo.removeAttribute("src");exportVideo.load()}stream?.getTracks().forEach(t=>t.stop());source?.disconnect();if(audioCtx&&audioCtx.state!=="closed")audioCtx.close().catch(()=>{});exporting=false;stopExport=null;updateButtons();$("cancelExport").textContent="Cancel";for(const id of exportControls)$(id).disabled=false;checkFormat()}
 };

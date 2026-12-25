@@ -30,3 +30,34 @@
 .timeline.drag{outline:2px dashed #8ed6cb}
 #chosenCount{font-variant-numeric:tabular-nums}
 #lyricTrackLabel{align-items:flex-start;padding-top:22px}
+
+.timeline-grid{grid-template-columns:82px minmax(0,1fr)}
+.timeline-content .ruler{touch-action:none;user-select:none}
+.track-labels .track-name{justify-content:space-between;padding:0 2px}
+.track-labels .lane-mute{width:27px;height:26px;flex:none;border:1px solid #393d49;color:#e6e8f2;border-radius:6px;padding:0;background:#22252e}
+.track-labels .lane-mute[aria-pressed=true],.mix-row [aria-pressed=true]{background:#47362c;color:var(--gold)}
+#lyricTrackLabel{align-items:center;padding-top:10px}
+.timeline-content .cut-piece{padding:0 8px;min-width:3px;border:1px solid #687796}
+.timeline-content .music-clip{border-color:#3f9688}
+.cut-piece span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+.cut-piece canvas{pointer-events:none}
+.timeline-content .cut-piece.picked{opacity:1;box-shadow:inset 0 0 0 1px #ffcd82;border-color:#ffe2a5;z-index:2}
+.cut-piece i{position:absolute;top:0;bottom:0;width:min(8px,19%);cursor:ew-resize;background:#ffffff13}
+.cut-piece i:first-of-type{left:0}
+.cut-piece i:last-of-type{right:0}
+.cut-piece i:hover,.cut-piece.picked i{background:#fbd19480}
+.cut-piece i:after{content:"";position:absolute;top:29%;bottom:29%;width:1px;background:#fff9;left:50%}
+#deleteClip:not(:disabled){color:#ffb5ad}
+#cutClip:not(:disabled){color:#f9cb83}
+#mixerTitle[hidden]{display:none}
+#mixerTitle{margin:16px 0 0}
+#mixerTitle small{color:#9fa2ae;font-size:11px}
+.mix-row .secondary{font-size:12px;padding:6px 8px}
+@media(max-width:600px){.timeline-grid{grid-template-columns:63px minmax(0,1fr)}.track-labels .track-name{font-size:10px}.track-labels .lane-mute{width:22px}.track-tools{gap:5px}}
+
+.top-history{display:flex;align-items:center;gap:6px;margin-right:auto}
+.top-history button{font-size:13px;padding:8px 11px}
+.top-history button:disabled{opacity:.43}
+@media(max-width:1000px){header .brand h1 span,header .privacy{display:none}}
+@media(max-width:700px){header{height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px}.top-history{order:3;width:100%}.top-history button{padding:6px 11px}}
+@media(min-width:701px){body:not(.landing)>header{position:sticky;top:0;z-index:12}}

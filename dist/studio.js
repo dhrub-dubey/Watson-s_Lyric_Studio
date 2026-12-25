@@ -200,7 +200,7 @@ $("fontFile").onchange=async e=>{
   const entry={family:"Custom-"+hash,name:file.name.slice(0,-4),owner,data};
   await install(entry,rev);
   if(rev!==revision||!faces.has(entry.family))throw Error("Font access denied.");
-  style.font=entry.family;style.bold=style.italic=false;changed();
+  remember();style.font=entry.family;style.bold=style.italic=false;changed();
   const saved=await dbReady&&await dbRequest("readwrite",s=>s.put(entry)).then(()=>true,()=>false);
   status("Imported "+entry.name+(saved?" · saved on this device":" · session only"));
  }catch(err){status("Font import failed: "+err.message)}
@@ -213,10 +213,10 @@ $("transcribe").onclick=async()=>{
  pauseProject();
  const sources=$("track");
  while(sources.options.length>2)sources.remove(2);
- sources.options[0].disabled=!ready;
- sources.options[0].textContent="Current video"+(ready?" · "+fmt(movie.start):"");
- music.forEach((item,i)=>sources.add(new Option("Audio "+(i+1)+" · "+item.name+" · "+fmt(item.start),"music-"+i)));
- sources.value=ready?"video":music.length?"music-0":"file";
+ sources.options[0].disabled=!ready||!movie.parts.length;
+ sources.options[0].textContent="Current video"+(movie.parts.length?" · "+fmt(movie.parts[0].start):"");
+ music.forEach((item,i)=>sources.add(new Option("Audio "+(i+1)+" · "+item.name+" · "+fmt(item.parts[0].start),"music-"+i)));
+ sources.value=ready&&movie.parts.length?"video":music.length?"music-0":"file";
  $("track").onchange();
  show("audioDialog");
  $("generate").disabled=true;
@@ -246,7 +246,7 @@ $("generate").onclick=async()=>{
  const source=$("track").value;
  const track=source.startsWith("music-")?music[Number(source.slice(6))]:null;
  const file=source==="video"?videoFile:track?track.file:$("audioFile").files[0],rev=revision;
- const startTime=source==="video"?movie.start:track?.start||0;
+ const parts=source==="video"?movie.parts:track?.parts;
  busy=true;
  const controls=$("audioDialog").querySelectorAll("button,input,select");
  controls.forEach(el=>el.disabled=true);
@@ -257,8 +257,9 @@ $("generate").onclick=async()=>{
   $("audioNote").textContent="Generating timed lyrics…";
   const result=await service("transcribe",pcm);
   if(!result.cues?.length)throw Error("No lyrics detected.");
-  offset=0;$("offset").value=0;
-  await loadSrt(new File([C.toSrt(result.cues,startTime)],file.name.replace(/\.[^.]+$/,"")+".srt"));
+  const lines=parts?C.projectCues(result.cues,parts):result.cues;
+  if(!lines.length)throw Error("No lyrics in the retained sections of this source.");
+  await loadSrt(new File([C.toSrt(lines,0)],file.name.replace(/\.[^.]+$/,"")+".srt"),true);
   $("audioDialog").close();
   $("audioFile").value="";
   status("Draft ready · review each line before saving SRT or TXT.");
