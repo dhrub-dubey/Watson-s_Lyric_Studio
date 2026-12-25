@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node --check dist/core.js && node --check dist/app.js && node --check dist/studio.js && node --check dist/cuts.js && node --check dist/timeline.js && node --check dist/mix.js && node --check dist/home.js && node test.cjs",
-    "test": "node test.cjs",
+    "build": "node --check dist/core.js && node --check dist/app.js && node --check dist/studio.js && node --check dist/cuts.js && node --check dist/timeline.js && node --check dist/mix.js && node --check dist/home.js && node test.cjs && node test-timing.mjs",
+    "test": "node test.cjs && node test-timing.mjs",
     "dev": "node dev.cjs"
   },
   "dependencies": {

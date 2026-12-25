@@ -1,3 +1,4 @@
+import {timedLyrics} from "./timing.mjs";
 import {createClient} from "npm:@supabase/supabase-js@2.121.0";
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,apikey,x-client-info,content-type","Cache-Control":"no-store"};
 const reply=(body:unknown,status=200)=>Response.json(body,{headers,status});
@@ -50,10 +51,10 @@ Deno.serve(async req=>{
   form.append("model","whisper-large-v3");
   form.append("response_format","verbose_json");
   form.append("timestamp_granularities[]","segment");
+  form.append("timestamp_granularities[]","word");
   const result=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+key},body:form,signal:AbortSignal.timeout(90000)});
   if(!result.ok)return fail(result.status===429?"Provider limit reached. Try again later.":"Audio processing failed.",502);
-  const {segments}=await result.json();
-  const cues=(segments||[]).filter((s:any)=>s.text?.trim()&&s.start>=0&&s.end>s.start).map(({start,end,text}:any)=>({start,end,text:text.trim()}));
+  const cues=timedLyrics(await result.json());
   if(!cues.length)return fail("No lyrics detected.",422);
   const done=await access("finish",reservation.ticket);
   if(done.error)return fail(done.error,403);

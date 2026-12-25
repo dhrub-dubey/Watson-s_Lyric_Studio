@@ -158,7 +158,25 @@ function buildCues(){
     text.addEventListener("blur",()=>{typing=false});
     text.addEventListener("input",()=>{if(!typing)remember();typing=true;cue.text=text.value;timeline();render();});
     row.addEventListener("click",e=>{if(!e.target.closest("input,textarea,label"))selectCue(i,true);});
-    row.append(times,error,text);list.append(row);
+    const align=document.createElement("button");
+    align.className="text-btn";align.type="button";align.textContent="Set start at playhead";
+    align.title="Change only this line’s start. Keep the ending and other lyrics in place.";
+    align.onclick=e=>{
+      e.stopPropagation();
+      const start=Math.round(position*1000)/1000,end=cue.end+offset;
+      if(start>=end){
+        error.textContent="Move the playhead before this line’s end.";
+        error.hidden=false;return;
+      }
+      pauseProject();
+      const before=snapshotTimeline();
+      if(Math.abs(start-cue.start-offset)>.0005&&C.changeCueRange(cue,start,end,offset))remember(before);
+      error.hidden=true;
+      times.querySelectorAll("input").forEach(el=>el.removeAttribute("aria-invalid"));
+      selectCue(i);updateCueFields(i);timeline();render();
+      status("Line "+(i+1)+" starts at "+fmt(start)+". Other lines are unchanged.");
+    };
+    row.append(times,error,text,align);list.append(row);
   });
   list.scrollTop=previousScroll;
   lastActive="!";paintSelection();
